@@ -12,7 +12,11 @@ All tasks are stored in 'tasks.json' in the same directory.
 import json
 import os
 from datetime import datetime
-from tabulate import tabulate
+try:
+    from tabulate import tabulate
+    _HAVE_TABULATE = True
+except Exception:
+    _HAVE_TABULATE = False
 
 TASKS_FILE = 'tasks.json'
 DATE_FORMAT = '%Y-%m-%d'
@@ -54,7 +58,18 @@ def print_table(tasks):
         return
     headers = ['ID', 'Title', 'Description', 'Due Date', 'Status', 'Priority']
     rows = [[t['id'], t['title'], t['description'], t['due_date'], t['status'], t.get('priority', 'Medium')] for t in tasks]
-    print(tabulate(rows, headers, tablefmt='grid'))
+    if _HAVE_TABULATE:
+        print(tabulate(rows, headers, tablefmt='grid'))
+    else:
+        # basic fallback table printer
+        cols = list(zip(*([[str(c) for c in headers]] + [[str(x) for x in row] for row in rows])))
+        widths = [max(len(v) for v in col) for col in cols]
+        fmt = ' | '.join('{{:<{}}}'.format(w) for w in widths)
+        sep = '-+-'.join('-' * w for w in widths)
+        print(fmt.format(*headers))
+        print(sep)
+        for row in rows:
+            print(fmt.format(*[str(x) for x in row]))
 
 # ---------------------- Core Features ----------------------
 def add_task(tasks):
